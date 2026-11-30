@@ -15,24 +15,29 @@ concurrency:
 
 jobs:
   release:
-    name: Verify, tag, and publish release
-    if: github.repository == 'kritama/tama-mcp'
+    name: Verify and publish release
+    if: github.repository == 'kritama/tama-mcp' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: hex
+    environment: release
     permissions:
       contents: write
-    outputs:
-      published: ${{ steps.tag.outputs.published }}
+      id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
 
       - name: Set up BEAM
         uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
           version-file: mise.toml
           version-type: strict
+          install-hex: false
+
+      - name: Install Hex with Workload Identity support
+        run: mix local.hex 2.7.0 --force
 
       - name: Install dependencies
         run: mix deps.get
@@ -55,10 +60,8 @@ jobs:
       - name: Build Hex package
         run: mix hex.build
 
-      - name: Tag release
-        id: tag
-        env:
-          HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
+      - name: Determine release version
+        id: version
         shell: bash
         run: |
           version="$(mix run --no-compile --no-start -e 'IO.write(Mix.Project.config()[:version])')"
@@ -66,54 +69,80 @@ jobs:
 
           if git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null; then
             echo "Tag ${tag} already exists; not a release push."
-            echo "published=false" >> "${GITHUB_OUTPUT}"
             exit 0
+          else
+            status=$?
+            if [[ "${status}" != 2 ]]; then
+              exit "${status}"
+            fi
           fi
 
-          if ! grep -qE "^## \[.*${version}\]" CHANGELOG.md; then
+          if ! grep -qF "## [${version}]" CHANGELOG.md; then
             echo "::error::CHANGELOG.md has no ${version} section. Finalize the release branch changelog before merging to main."
             exit 1
           fi
 
-          if [[ -z "${HEX_API_KEY}" ]]; then
-            echo "::error::HEX_API_KEY is not configured in the hex environment"
-            exit 1
-          fi
-
-          git tag "${tag}"
-          git push origin "${tag}"
           {
-            echo "published=true"
+            echo "release=true"
             echo "version=${version}"
             echo "tag=${tag}"
           } >> "${GITHUB_OUTPUT}"
 
       - name: Publish package and documentation
-        id: publish
-        if: steps.tag.outputs.published == 'true'
+        if: steps.version.outputs.release == 'true'
         env:
-          HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
-        run: mix hex.publish --yes
-
-      - name: Create GitHub release
-        id: release
-        if: steps.tag.outputs.published == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
         shell: bash
         run: |
-          notes="$(awk -v ver="${{ steps.tag.outputs.version }}" '
+          release_info="$(mktemp)"
+          trap 'rm -f "${release_info}"' EXIT
+          status="$(curl --silent --show-error --retry 2 --max-time 30 \
+            --output "${release_info}" --write-out '%{http_code}' \
+            "https://hex.pm/api/packages/tama_mcp/releases/${RELEASE_VERSION}")"
+
+          case "${status}" in
+            404)
+              mix hex.publish --yes --wait
+              ;;
+            200)
+              if ! jq -e --arg sha "${GITHUB_SHA}" '.oidc_claims.sha == $sha' "${release_info}" >/dev/null; then
+                echo "::error::Hex already serves ${RELEASE_VERSION} without Workload Identity provenance for ${GITHUB_SHA}."
+                exit 1
+              fi
+
+              if jq -e '.has_docs == false' "${release_info}" >/dev/null; then
+                mix hex.publish docs --yes --wait
+              elif ! jq -e '.has_docs == true' "${release_info}" >/dev/null; then
+                echo "::error::Hex did not report documentation status for ${RELEASE_VERSION}."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::Could not check ${RELEASE_VERSION} on Hex (HTTP ${status})."
+              exit 1
+              ;;
+          esac
+
+      - name: Create GitHub tag and release
+        if: steps.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        shell: bash
+        run: |
+          notes="$(awk -v ver="${RELEASE_VERSION}" '
             index($0, "## [") == 1 && index($0, "[" ver "]") > 0 {found=1; next}
             found && /^## / {exit}
             found {print}
           ' CHANGELOG.md)"
 
           if [[ -z "${notes}" ]]; then
-            notes="Release ${{ steps.tag.outputs.tag }}"
+            notes="Release ${RELEASE_TAG}"
           fi
 
-          gh release create "${{ steps.tag.outputs.tag }}" \
-            --title "${{ steps.tag.outputs.tag }}" \
-            --target "$(git rev-parse HEAD)" \
+          gh release create "${RELEASE_TAG}" \
+            --title "${RELEASE_TAG}" \
+            --target "${GITHUB_SHA}" \
             --notes-file <(printf '%s\n' "${notes}")
 
