@@ -1,25 +1,17 @@
 # Tasks
 
-## 1. Establish the supported contract
+## 1. Prepare a reproducible host
 
-- [ ] 1.1 Reconcile the native-only statements in AGENTS.md, CONTRIBUTING.md, README.md and wip/tama-mcp-specification.md. Verify each distinguishes the native default from the opt-in server behavior.
-- [ ] 1.2 Pin the official 2025-11-25 schemas and representative initialization, list, call and error fixtures with source revision and checksums. Validate them independently of the existing native fixtures.
-- [ ] 1.3 Capture sanitized initialize requests from pinned OpenCode and Codex CLI releases on a loopback listener. Record the offered editions and verify both clients accept the proposed edition or update the edition plan and fixtures for any mismatch.
+- [ ] 1.1 Start a loopback fixture using the published TamaMCP 0.2.1 Plug, a scoped read-only echo tool and a host authorization adapter. Verify a native request returns a per-run value and increments the handler count once.
+- [ ] 1.2 Exercise missing, insufficient and revoked credentials. Verify restricted listings omit the tool and rejected calls leave the handler count unchanged.
 
-## 2. Negotiate and route requests
+## 2. Exercise each coding agent directly
 
-- [ ] 2.1 Add and document the Plug option and reject unsupported configuration at startup. Verify existing options still select native behavior and run the native transport suite.
-- [ ] 2.2 Implement bounded routing, initialize, notification acknowledgement and ping. Test missing, unsupported, duplicated and conflicting version signals, preserved request IDs, HTTP 202, GET 405 and independent interleaved clients.
-- [ ] 2.3 Exercise per-request authentication and host origin enforcement on the shared URL. Test missing and revoked credentials, denied origins, oversized bodies and malformed native headers with zero handler invocations.
+- [ ] 2.1 Configure OpenCode 2.4.3 with the remote fixture URL, synthetic credential and explicit 2026-07-28 protocol. With Tama Link absent, verify the native list and call on the host and the echoed value in the client.
+- [ ] 2.2 Repeat in a fresh Codex CLI 0.172.0 configuration with the general MCP 2026-07-28 feature enabled. Verify native list and call requests and the value decoded by Codex.
+- [ ] 2.3 For any failure, capture a sanitized request and response and compare them with the repository's pinned native fixtures. Add a focused test for a confirmed server defect and repeat the affected client run against the fix. Record a client-side limitation or a passing baseline when applicable.
 
-## 3. Share tool listing and execution
+## 3. Publish verified configurations
 
-- [ ] 3.1 Implement one eligibility rule for list and call, and document it for tool authors. Test scopes, task policies, mirrored headers and schemas in a mixed catalog, including calls by guessed tool name.
-- [ ] 3.2 Reuse the existing synchronous invocation and validation path. Verify authenticated principal propagation, invalid arguments, scope changes since listing, timeout behavior and zero durable task creations.
-- [ ] 3.3 Encode and validate edition-specific results and errors. Test text and structured results, tool-reported failures, unknown methods, oversized responses and incompatible output. Verify a response-encoding failure never invokes the handler twice.
-
-## 4. Qualify the clients end to end
-
-- [ ] 4.1 Provide a reproducible host fixture with a scoped credential and a read-only echo tool. Document working remote MCP configuration for both clients with placeholders for secrets and verify it on a fresh client configuration.
-- [ ] 4.2 Run each pinned client against the fixture with Tama Link absent. Record the negotiated edition, successful discovery, and matching run-specific argument and response from one observed tool call per client. Publish the supported combinations with sanitized evidence.
-- [ ] 4.3 Run the native conformance and new compatibility fixtures in CI. Verify the default endpoint's native tools, tasks and subscriptions, then run the repository's precommit, public documentation and package checks.
+- [ ] 3.1 Document the tested client and server versions, exact settings, credential placeholders, observed protocol revision and per-client outcome. Verify that each supported configuration can be reproduced from those instructions.
+- [ ] 3.2 Run the existing native conformance suite and repository checks for the resulting changes. Retain the client acceptance evidence separately from the library unit-test results.
