@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 The project follows Semantic Versioning and uses Conventional Commits.
 
+## [0.2.2] (2026-12-01)
+
+### Added
+
+- Added a reproducible acceptance fixture and setup guide for direct native MCP
+  `2026-07-28` tool access. OpenCode 2.4.3 and Codex CLI 0.172.0 both discovered
+  and called an authorized synchronous tool against published TamaMCP 0.2.1.
+  The fixture also verifies scope filtering and credential revocation.
+
+### Changed
+
+- Publish from GitHub Actions using Hex Workload Identity. The workflow waits
+  for any required Hex approval before creating the GitHub tag and release.
+- Updated the development lock to Plug 1.20.4 to clear CVE-2026-120287.
+
 ## [0.2.1] (2026-11-17)
 
 ### Changed
