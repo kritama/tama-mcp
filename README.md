@@ -48,6 +48,10 @@ Codex / OpenCode / Pi
 See [the WIP specification](https://github.com/kritama/tama-mcp/blob/develop/wip/tama-mcp-specification.md)
 for the complete contract and implementation acceptance criteria.
 
+For direct synchronous tool access over MCP `2026-07-28`, see the tested
+OpenCode and Codex CLI configurations in the
+[direct agent acceptance guide](https://github.com/kritama/tama-mcp/tree/develop/examples/direct-agent-access).
+
 ## Deliberate scope
 
 The implemented package supports:
@@ -278,7 +282,7 @@ Add the published Hex package to your dependencies:
 ```elixir
 def deps do
   [
-    {:tama_mcp, "~> 0.2.1"}
+    {:tama_mcp, "~> 0.2.2"}
   ]
 end
 ```

@@ -49,11 +49,11 @@ On the `release/*` branch:
 Open a pull request from `release/*` to `main`. Merging it triggers one full
 verification run (`hex.audit`, `precommit`, Dialyzer, `docs`, `hex.build`).
 When the workflow succeeds and the merge commit introduces a version without an
-existing `v<version>` tag, it creates the tag, publishes the package and
-documentation to Hex, and creates a GitHub release from the matching
-`CHANGELOG.md` section. The `hex` environment records a deployment with its
-final status for every workflow run. `main` is then ready to merge back into
-`develop`:
+existing `v<version>` tag, it publishes the package and documentation to Hex.
+After publishing succeeds, it creates the tag and GitHub release from the
+matching `CHANGELOG.md` section. The `release` environment records a deployment
+with its final status for every release run. `main` is then ready to merge
+back into `develop`.
 
 ```console
 git flow release finish 0.1.0
@@ -61,6 +61,23 @@ git flow release finish 0.1.0
 
 Merges to `main` that do not change the package version run the same checks but
 publish nothing.
+
+### Hex Workload Identity
+
+GitHub Actions publishes through the `release` environment, restricted to `main`.
+The job grants `id-token: write` so Hex can exchange the GitHub Actions identity
+for a short-lived package publishing token.
+
+In the `kritama` Hex organization, configure a **Write** workload identity for
+public package `tama_mcp`. Set the GitHub owner to `kritama`, repository to
+`tama-mcp`, workflow to `release.yml`, and environment to `release`. Scope the
+identity to public package publishing. [Hex organization workload identities](https://hex.pm/docs/workload-identity#organization-workload-identities)
+
+If Hex stages the package or documentation, approve it from the
+[Hex staged releases dashboard](https://hex.pm/dashboard/staged-releases).
+If the workflow times out, approve the pending upload and rerun the original
+workflow run. A retry can reuse the public package when its workload identity
+provenance matches that run's commit.
 
 ## Project constraints
 
