@@ -192,12 +192,15 @@ UTC clock and opaque UUID generator can be replaced for application or test
 needs. Optional tools remain synchronous unless `:task_selector` explicitly
 selects durable execution; task-disabled tools do not consult the selector.
 
-The cache adapter implements `TamaMCP.Cache`. TamaMCP compiles tool validators
-while compiling each tool module, precompiles its fixed protocol validators,
-embeds their serialized artifacts, and owns versioned cache keys and
-restoration. The host adapter owns storage, concurrency, expiry, distribution,
-and any additional serialization required by its cache engine. Cached validator
-values are opaque Erlang terms and may contain functions.
+The cache adapter implements `TamaMCP.Cache`. TamaMCP checks every tool schema
+while compiling its module, so an invalid schema fails there, and embeds the
+schema as plain data. It compiles a validator when the cache does not hold it
+and owns the versioned cache keys. The host adapter owns storage, concurrency,
+expiry, distribution, and any additional serialization required by its cache
+engine. Cached validator values are opaque Erlang terms and may contain
+functions. Keep them in the memory of the runtime where possible: on Erlang/OTP
+28 a compiled pattern does not survive serialization or a move to another node,
+and TamaMCP then compiles the validator again for that call.
 
 ## Task subscriptions
 

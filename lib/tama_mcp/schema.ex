@@ -56,6 +56,16 @@ defmodule TamaMCP.Schema do
     end
   end
 
+  @doc "Builds a root schema that validates one definition of a schema document."
+  @spec definition_root(map(), String.t()) :: map()
+  def definition_root(document, definition) do
+    %{
+      "$schema" => document["$schema"],
+      "$defs" => document["$defs"],
+      "$ref" => "#/$defs/#{definition}"
+    }
+  end
+
   @doc "Validates data against a compiled schema. Returns `:ok` or `{:error, details}`."
   @spec validate(compiled(), term()) :: :ok | {:error, [String.t()]}
   def validate(compiled, data) do

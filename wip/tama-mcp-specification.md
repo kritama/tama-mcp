@@ -286,11 +286,15 @@ compile-time identifiers only and do not appear on the wire. All field types,
 options, names, nested declarations, and variants remain literal-only and are
 compiled into the same validator artifacts as single-object schemas.
 
-Schemas must be compiled once and reused. Tool compilation validates each tool
-schema, and TamaMCP compilation validates each fixed vendored protocol schema.
-Both paths embed serialized compiled-validator artifacts so schema compilation
-never occurs in a request process. TamaMCP owns versioned cache keys,
-restoration, and validation semantics. A required application-supplied
+Schemas must be compiled once per runtime and reused. Tool compilation validates
+each tool schema, and TamaMCP compilation validates each fixed vendored protocol
+schema. Both paths embed the schema as plain data, never a compiled validator:
+since Erlang/OTP 28 a compiled regex works only in the runtime that created it.
+A cache miss compiles the validator, which costs about as much as decoding a
+serialized one. TamaMCP owns validation semantics and versioned cache keys, which
+name the runtime that compiled the value. It must detect a cached validator that
+serialization or another node made unusable, and compile it again. A required
+application-supplied
 `TamaMCP.Cache` adapter owns storage, concurrency, expiry, distribution, and
 any engine-specific serialization. Invalid schemas fail during compilation
 rather than on the first request. Runtime input, structured output, and wire
