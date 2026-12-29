@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 The project follows Semantic Versioning and uses Conventional Commits.
 
-## Unreleased
+## [0.2.3] (2026-12-29)
 
 ### Fixed
 
@@ -24,7 +24,8 @@ The project follows Semantic Versioning and uses Conventional Commits.
   development.
 - Validator cache keys have a new version and name the Erlang, Elixir and
   jsonschex versions that compiled the value. Entries that an earlier release
-  stored are not read again.
+  stored are not read again, so after the upgrade each cached validator is
+  compiled once more, on its first use.
 - Updated the development lock to `mint` 1.12.2, `plug` 1.21.0 and `hpax` 1.1.1
   to clear published security advisories. Dependency requirements are unchanged,
   so applications pick up these versions through their own lock.
