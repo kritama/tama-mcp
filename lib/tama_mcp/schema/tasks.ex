@@ -31,18 +31,20 @@ defmodule TamaMCP.Schema.Tasks do
   @external_resource @schema_file
   @schema @schema_file |> File.read!() |> Jason.decode!()
 
-  @validators Map.new(Enum.sort(@definitions), fn {kind, definition} ->
-                root = %{
-                  "$schema" => @schema["$schema"],
-                  "$defs" => @schema["$defs"],
-                  "$ref" => "#/$defs/#{definition}"
-                }
+  # Only the keys are embedded per definition. Every definition shares the one
+  # embedded schema, from which its root is built when it is validated.
+  @keys Map.new(Enum.sort(@definitions), fn {kind, definition} ->
+          root = Schema.definition_root(@schema, definition)
 
-                case Schema.compile(root) do
-                  {:ok, compiled} -> {kind, Validator.artifact(__MODULE__, kind, compiled)}
-                  {:error, reason} -> raise Schema.Error, message: reason
-                end
-              end)
+          case Schema.compile(root) do
+            {:ok, _compiled} ->
+              {key, _root} = Validator.artifact(__MODULE__, kind, root)
+              {kind, key}
+
+            {:error, reason} ->
+              raise Schema.Error, message: reason
+          end
+        end)
 
   @type kind ::
           :cancel_task_request
@@ -67,7 +69,8 @@ defmodule TamaMCP.Schema.Tasks do
 
   @spec validate(kind(), term(), module(), keyword()) :: :ok | {:error, [String.t()]}
   def validate(kind, value, cache, cache_options \\ []) when is_map_key(@definitions, kind) do
-    artifact = Map.fetch!(@validators, kind)
+    root = Schema.definition_root(@schema, Map.fetch!(@definitions, kind))
+    artifact = {Map.fetch!(@keys, kind), root}
     Schema.validate(Validator.fetch(artifact, cache, cache_options), value)
   end
 end

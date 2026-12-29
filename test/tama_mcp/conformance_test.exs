@@ -109,7 +109,7 @@ defmodule TamaMCP.ConformanceTest do
              )
 
     assert_receive {:protocol_cache_fetch,
-                    "tama_mcp:validator:1:Elixir.TamaMCP.Schema.Protocol:discover_request:" <>
+                    "tama_mcp:validator:2:Elixir.TamaMCP.Schema.Protocol:discover_request:" <>
                       _fingerprint}
   end
 
@@ -228,7 +228,7 @@ defmodule TamaMCP.ConformanceTest do
              )
 
     assert_receive {:protocol_cache_fetch,
-                    "tama_mcp:validator:1:Elixir.TamaMCP.Schema.Tasks:create_task_result:" <>
+                    "tama_mcp:validator:2:Elixir.TamaMCP.Schema.Tasks:create_task_result:" <>
                       _fingerprint}
   end
 

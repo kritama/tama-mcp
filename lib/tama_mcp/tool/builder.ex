@@ -96,7 +96,7 @@ defmodule TamaMCP.Tool.Builder do
 
   defp compile!(schema, label, module, kind) do
     case Schema.compile(schema) do
-      {:ok, compiled} -> Validator.artifact(module, kind, compiled)
+      {:ok, _compiled} -> Validator.artifact(module, kind, schema)
       {:error, reason} -> raise CompileError, description: "invalid #{label}: #{reason}"
     end
   end
