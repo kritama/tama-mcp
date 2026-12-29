@@ -19,6 +19,13 @@ defmodule TamaMCP.ToolTest.Cache do
   @impl true
   def fetch(_key, _loader, result: result), do: result
 
+  # Loads in another process and keeps only bytes, as a distributed or
+  # persistent cache does. Nothing holds the loaded value once it is encoded.
+  def fetch(_key, loader, serialize: true) do
+    encoded = Task.await(Task.async(fn -> :erlang.term_to_binary(loader.()) end))
+    {:ok, :erlang.binary_to_term(encoded)}
+  end
+
   def fetch(key, loader, options) do
     send(Keyword.fetch!(options, :test), {:validator_cache_fetch, key})
     {:ok, loader.()}
@@ -44,8 +51,35 @@ defmodule TamaMCP.ToolTest do
           test: self()
         )
 
-      assert_receive {:validator_cache_fetch, "tama_mcp:validator:1:" <> _fingerprinted_key}
+      assert_receive {:validator_cache_fetch, "tama_mcp:validator:2:" <> _fingerprinted_key}
       assert :ok = TamaMCP.Schema.validate(validator, %{"message" => "hello"})
+    end
+
+    test "validator keys name the runtime that compiles the validator" do
+      TamaMCP.Tool.input_validator(
+        TamaMCP.TestSupport.Tools.Echo,
+        TamaMCP.ToolTest.Cache,
+        test: self()
+      )
+
+      assert_receive {:validator_cache_fetch, key}
+
+      assert String.ends_with?(
+               key,
+               ":#{:erlang.system_info(:version)}:#{System.version()}:" <>
+                 "#{Application.spec(:jsonschex, :vsn)}"
+             )
+    end
+
+    test "patterns work after a cache serializes the validator" do
+      [{module, _bytecode}] =
+        compile_tool("SerializedPattern", "field :name, :string, pattern: \"^[a-z]+$\"")
+
+      validator =
+        TamaMCP.Tool.input_validator(module, TamaMCP.ToolTest.Cache, serialize: true)
+
+      assert :ok = TamaMCP.Schema.validate(validator, %{"name" => "abc"})
+      assert {:error, _details} = TamaMCP.Schema.validate(validator, %{"name" => "ABC"})
     end
 
     test "annotations option compiles into metadata and helper functions" do

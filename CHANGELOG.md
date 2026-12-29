@@ -4,6 +4,32 @@ All notable changes to this project will be documented in this file.
 
 The project follows Semantic Versioning and uses Conventional Commits.
 
+## [0.2.3] (2026-12-29)
+
+### Fixed
+
+- Tools whose schema uses `pattern` or `patternProperties` now work on
+  Erlang/OTP 28. Tool modules embedded compiled validators, and since OTP 28 a
+  compiled regex works only in the runtime that created it, so every call to
+  such a tool failed with an internal error once the application ran in another
+  runtime than the one that compiled it. Modules now embed the schema as plain
+  data, and the validator is compiled when the cache does not hold it. An
+  invalid schema still fails during compilation.
+- A validator that a cache adapter made unusable on OTP 28, by serializing it or
+  moving it to another node, is compiled again instead of failing the call.
+
+### Changed
+
+- CI also runs on Erlang/OTP 28. OTP 27 stays supported and the default for
+  development.
+- Validator cache keys have a new version and name the Erlang, Elixir and
+  jsonschex versions that compiled the value. Entries that an earlier release
+  stored are not read again, so after the upgrade each cached validator is
+  compiled once more, on its first use.
+- Updated the development lock to `mint` 1.12.2, `plug` 1.21.0 and `hpax` 1.1.1
+  to clear published security advisories. Dependency requirements are unchanged,
+  so applications pick up these versions through their own lock.
+
 ## [0.2.2] (2026-12-01)
 
 ### Added
