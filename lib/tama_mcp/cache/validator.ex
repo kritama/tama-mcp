@@ -52,10 +52,19 @@ defmodule TamaMCP.Cache.Validator do
         key,
         :erlang.system_info(:version),
         System.version(),
-        Application.spec(:jsonschex, :vsn)
+        jsonschex_version()
       ],
       ":"
     )
+  end
+
+  # The version is known only once the application is loaded, which a host that
+  # starts its applications by hand may not have done.
+  defp jsonschex_version do
+    with nil <- Application.spec(:jsonschex, :vsn) do
+      _ = Application.load(:jsonschex)
+      Application.spec(:jsonschex, :vsn)
+    end
   end
 
   # A cache may serialize values or share them between nodes. On OTP 28 that

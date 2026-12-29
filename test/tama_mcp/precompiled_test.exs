@@ -98,6 +98,14 @@ defmodule TamaMCP.PrecompiledTest do
         body = Jason.decode!(conn.resp_body)
         IO.puts("#{conn.status} #{body["error"]["code"] || body["result"]["resultType"]}")
       end
+
+      # Nothing here loads jsonschex as an application. The keys name it anyway.
+      versions =
+        for {{Precompiled.Cache, key}, _value} <- :persistent_term.get(),
+            uniq: true,
+            do: key |> String.split(":") |> List.last()
+
+      IO.puts("jsonschex #{Enum.join(versions, ",")}")
     end
 
     defp call(runtime, arguments) do
@@ -148,7 +156,8 @@ defmodule TamaMCP.PrecompiledTest do
              "200 complete",
              "400 #{TamaMCP.Protocol.error_code(:invalid_params)}",
              "400 #{TamaMCP.Protocol.error_code(:invalid_params)}",
-             "500 #{TamaMCP.Protocol.error_code(:internal)}"
+             "500 #{TamaMCP.Protocol.error_code(:internal)}",
+             "jsonschex #{Application.spec(:jsonschex, :vsn)}"
            ]
   end
 
